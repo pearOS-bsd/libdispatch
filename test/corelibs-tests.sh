@@ -13,7 +13,7 @@ pass=0; bad=0; skip=0
 for src in $S/tests/dispatch_*.c; do
 	n=$(basename $src .c); [ $n = dispatch_test ] && continue
 	if ! clang $F $src $S/tests/bsdtests.c $S/tests/dispatch_test.c -framework CoreFoundation -o $T/$n 2> $T/$n.build; then
-		echo "$n: does not build against the SDK ($(grep -m1 'error:\|Undefined' $T/$n.build | sed 's/.*error: //'))"; skip=$((skip+1)); continue; fi
+		echo "$n: does not build against the SDK"; grep -m3 -A2 "error:\|Undefined" $T/$n.build; skip=$((skip+1)); continue; fi
 	a=$(run $T/$n "" apple)
 	if [ $a != 0 ]; then echo "$n: fails with Apple's too (exit $a)"; skip=$((skip+1)); continue; fi
 	o=$(run $T/$n $T/lib ours)
