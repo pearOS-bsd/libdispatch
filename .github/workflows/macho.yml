@@ -43,7 +43,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: libdispatch, path: dist }
       - name: Ours in place of Apple's
-        run: SHOW=1 sh test/run-mac.sh dist/libdispatch.dylib
+        run: KEEP=$PWD/programs SHOW=1 sh test/run-mac.sh dist/libdispatch.dylib
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.os == 'macos-26-intel'
+        with: { name: programs, path: programs }
       - name: swift-corelibs-libdispatch's tests with both
         if: always()
         run: sh test/corelibs-tests.sh dist/libdispatch.dylib

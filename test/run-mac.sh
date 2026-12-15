@@ -25,6 +25,7 @@ echo '{"a":[1,2]}' | $T/plutil -convert xml1 -o - -
 $T/defaults write org.pearos.dispatch-tools k -int 5 && $T/defaults read org.pearos.dispatch-tools k; $T/defaults delete org.pearos.dispatch-tools
 EOF
 chmod +x $T/apple_tools
+[ -n "$KEEP" ] && mkdir -p "$KEEP" && cp $T/dispatch_test $T/foundation_test $T/swift_test "$KEEP"/	# KEEP=dir: the test programs, for the run under darwinator (test/darwinator-vm.sh)
 rc=0
 for t in dispatch_test foundation_test swift_test apple_tools; do
 	LIBDIR= $T/$t > $T/$t.apple 2> $T/$t.apple.err; a=$?
