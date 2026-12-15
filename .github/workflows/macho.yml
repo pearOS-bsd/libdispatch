@@ -1,6 +1,6 @@
 name: libdispatch.dylib as Mach-O
 # 1. built on FreeBSD from the sources here and pearOS-bsd/dyld's open header tree
-# 2. on macOS put in place of Apple's libdispatch (DYLD_LIBRARY_PATH) for two test programs, whose output must not change
+# 2. on macOS put in place of Apple's libdispatch (DYLD_LIBRARY_PATH) for test programs and Apple's own tools, whose output must not change
 on:
   push:
     paths: ['upstream/**', 'src/**', 'tools/**', 'test/**', '.github/workflows/macho.yml']
@@ -44,3 +44,6 @@ jobs:
         with: { name: libdispatch, path: dist }
       - name: Ours in place of Apple's
         run: SHOW=1 sh test/run-mac.sh dist/libdispatch.dylib
+      - name: swift-corelibs-libdispatch's tests with both
+        if: always()
+        run: sh test/corelibs-tests.sh dist/libdispatch.dylib
