@@ -15,6 +15,8 @@ for t in dispatch_test foundation_test; do
 	echo "== $t: Apple's exit $a, ours exit $o"
 	grep "dispatch_async is in" $T/$t.apple.err $T/$t.ours.err | sed "s|.*/$t\.||"
 	grep -q "dispatch_async is in $T/lib/libdispatch.dylib\|dispatch_async is in /private$T/lib/libdispatch.dylib" $T/$t.ours.err || { echo "FAIL: ours was not the library in use"; rc=1; }
+	# dispatch_queue_get_threadid_4wdt appeared in macOS 26: on an older system only ours has it
+	if [ "$(sw_vers -productVersion | cut -d. -f1)" -lt 26 ]; then sed -i '' '/^threadid_4wdt/d' $T/$t.apple $T/$t.ours; fi
 	if diff $T/$t.apple $T/$t.ours > $T/$t.diff && [ $a = $o ]; then echo "same output, $(grep -c ' ok$' $T/$t.ours) ok, $(grep -c FAIL $T/$t.ours) FAIL"; else
 		echo "DIFFERENT:"; cat $T/$t.diff; tail -20 $T/$t.ours.err | grep -v "^dyld\[" ; rc=1; fi
 	if [ $o != 0 ]; then
