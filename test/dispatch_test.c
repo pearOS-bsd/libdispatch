@@ -24,7 +24,6 @@
 #define SEC(n) dispatch_time(DISPATCH_TIME_NOW, (int64_t)(n) * NSEC_PER_SEC)
 #define WAIT(s) (dispatch_semaphore_wait(s, SEC(5)) == 0)
 
-extern int _dispatch_queue_get_threadid_4wdt(dispatch_queue_t, uint64_t *) __attribute__((weak_import));
 static int once_count;
 static void once_f(void *c) { (void)c; once_count++; }
 static void apply_f(void *c, size_t i) { atomic_fetch_add((atomic_long *)c, (long)i); }
@@ -69,12 +68,15 @@ static void queues(void)
 	dispatch_semaphore_t s = dispatch_semaphore_create(0);
 	dispatch_async(wl, ^{ dispatch_assert_queue(wl); dispatch_semaphore_signal(s); });
 	CHECK("workloop", WAIT(s));
-	if (_dispatch_queue_get_threadid_4wdt) {
+	// not in the SDK's stub library: looked up by name
+	int (*threadid_4wdt)(dispatch_queue_t, uint64_t *) = (int (*)(dispatch_queue_t, uint64_t *))dlsym(RTLD_DEFAULT, "dispatch_queue_get_threadid_4wdt");
+	printf("threadid_4wdt exported %d\n", threadid_4wdt != NULL);
+	if (threadid_4wdt) {
 		__block int r = -1; __block uint64_t tid = 0, self = 1;
-		dispatch_sync(q, ^{ pthread_threadid_np(NULL, &self); r = _dispatch_queue_get_threadid_4wdt(q, &tid); });
+		dispatch_sync(q, ^{ pthread_threadid_np(NULL, &self); r = threadid_4wdt(q, &tid); });
 		printf("threadid_4wdt draining %d same=%d\n", r, tid == self);
-		r = _dispatch_queue_get_threadid_4wdt(q, &tid); printf("threadid_4wdt idle %d %llu\n", r, tid);
-		r = _dispatch_queue_get_threadid_4wdt(c, &tid); printf("threadid_4wdt concurrent %d\n", r);
+		r = threadid_4wdt(q, &tid); printf("threadid_4wdt idle %d %llu\n", r, tid);
+		r = threadid_4wdt(c, &tid); printf("threadid_4wdt concurrent %d\n", r);
 	}
 }
 
