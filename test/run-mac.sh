@@ -17,7 +17,11 @@ for t in dispatch_test foundation_test; do
 	grep -q "dispatch_async is in $T/lib/libdispatch.dylib\|dispatch_async is in /private$T/lib/libdispatch.dylib" $T/$t.ours.err || { echo "FAIL: ours was not the library in use"; rc=1; }
 	if diff $T/$t.apple $T/$t.ours > $T/$t.diff && [ $a = $o ]; then echo "same output, $(grep -c ' ok$' $T/$t.ours) ok, $(grep -c FAIL $T/$t.ours) FAIL"; else
 		echo "DIFFERENT:"; cat $T/$t.diff; tail -20 $T/$t.ours.err | grep -v "^dyld\[" ; rc=1; fi
-	[ $o = 0 ] || rc=1
+	if [ $o != 0 ]; then
+		rc=1
+		echo "-- backtrace with ours:"
+		lldb --batch -o "settings set target.env-vars DYLD_LIBRARY_PATH=$T/lib" -o run -k "bt all" -k quit $T/$t 2>&1 | tail -60
+	fi
 done
 [ -n "$SHOW" ] && cat $T/dispatch_test.ours $T/foundation_test.ours
 exit $rc
