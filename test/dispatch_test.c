@@ -128,8 +128,8 @@ static void sources(void)
 	dispatch_resume(t);
 	CHECK("timer source, 5 ticks, cancel handler", WAIT(s) && WAIT(c) && ticks == 5 && dispatch_source_testcancel(t));
 
-	int p[2]; pipe(p);
-	__block char buf[16] = {0}; __block unsigned long avail = 0;
+	static int p[2]; pipe(p);
+	static char buf[16]; __block unsigned long avail = 0;
 	dispatch_source_t r = dispatch_source_create(DISPATCH_SOURCE_TYPE_READ, p[0], 0, q);
 	dispatch_source_set_event_handler(r, ^{ avail = dispatch_source_get_data(r); read(p[0], buf, sizeof buf); dispatch_source_cancel(r); dispatch_semaphore_signal(s); });
 	dispatch_resume(r);
@@ -152,7 +152,7 @@ static void sources(void)
 	CHECK("process exit source", WAIT(s) && (pflags & DISPATCH_PROC_EXIT));
 	waitpid(pid, NULL, 0);
 
-	char path[] = "/tmp/dispatch_test.XXXXXX"; int fd = mkstemp(path);
+	static char path[] = "/tmp/dispatch_test.XXXXXX"; int fd = mkstemp(path);
 	__block unsigned long vflags = 0;
 	dispatch_source_t vn = dispatch_source_create(DISPATCH_SOURCE_TYPE_VNODE, fd, DISPATCH_VNODE_DELETE | DISPATCH_VNODE_WRITE, q);
 	dispatch_source_set_event_handler(vn, ^{ vflags |= dispatch_source_get_data(vn); if (vflags & DISPATCH_VNODE_DELETE) { dispatch_source_cancel(vn); dispatch_semaphore_signal(s); } });
@@ -204,7 +204,7 @@ static void data_io(void)
 	dispatch_data_t sub = dispatch_data_create_subrange(ab, 3, 6); (void)map;
 	CHECK("data subrange", dispatch_data_get_size(sub) == 6);
 
-	char path[] = "/tmp/dispatch_io.XXXXXX"; int fd = mkstemp(path);
+	static char path[] = "/tmp/dispatch_io.XXXXXX"; int fd = mkstemp(path);
 	dispatch_io_t io = dispatch_io_create(DISPATCH_IO_STREAM, fd, q, ^(int e) { (void)e; });
 	dispatch_io_write(io, 0, ab, q, ^(bool done, dispatch_data_t d, int err) { (void)d; (void)err; if (done) dispatch_semaphore_signal(s); });
 	CHECK("io write", WAIT(s));
