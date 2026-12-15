@@ -2,6 +2,8 @@
 // Apple's own frameworks on top of libdispatch: the CFRunLoop drains the main queue, NSOperationQueue, NSTask/NSFileHandle, URL loading of a file,
 // NSData over dispatch_data.  Same output required with Apple's library and with ours (test/run-mac.sh).
 #import <Foundation/Foundation.h>
+#include <notify.h>
+#include <xpc/xpc.h>
 #include <dlfcn.h>
 #include <objc/runtime.h>
 #define CHECK(name, cond) printf("%-44s %s\n", name, (cond) ? "ok" : "FAIL")
@@ -54,6 +56,27 @@ int main(void)
 		__block NSInteger len = -1;
 		[[NSURLSession.sharedSession dataTaskWithURL:u completionHandler:^(NSData *data, NSURLResponse *r, NSError *e) { len = data.length; }] resume];
 		CHECK("NSURLSession of a file", spin(^{ return (BOOL)(len > 0); }));
+		// libxpc and libnotify of the system sit on dispatch_mach and on Mach sources of this library
+		NSUserDefaults *ud = [[NSUserDefaults alloc] initWithSuiteName:@"org.pearos.dispatch-test"];
+		[ud setObject:@"pear" forKey:@"k"]; [ud synchronize];
+		CFPreferencesAppSynchronize(CFSTR("org.pearos.dispatch-test"));
+		NSTask *rd = [NSTask new]; NSPipe *rp = [NSPipe pipe];
+		rd.executableURL = [NSURL fileURLWithPath:@"/usr/bin/defaults"]; rd.arguments = @[ @"read", @"org.pearos.dispatch-test", @"k" ]; rd.standardOutput = rp;
+		[rd launchAndReturnError:NULL];
+		NSString *v = [[NSString alloc] initWithData:[rp.fileHandleForReading readDataToEndOfFile] encoding:NSUTF8StringEncoding];
+		CHECK("cfprefsd over XPC", [v isEqualToString:@"pear\n"]);
+		[ud removePersistentDomainForName:@"org.pearos.dispatch-test"];
+		__block int noted = 0; int token = 0;
+		notify_register_dispatch("org.pearos.dispatch-test", &token, dispatch_get_main_queue(), ^(int t) { noted++; });
+		notify_post("org.pearos.dispatch-test");
+		CHECK("notify_register_dispatch", spin(^{ return (BOOL)(noted > 0); }));
+		xpc_connection_t c = xpc_connection_create_mach_service("org.pearos.no-such-service", NULL, 0);
+		__block BOOL invalid = NO;
+		xpc_connection_set_event_handler(c, ^(xpc_object_t e) { if (e == XPC_ERROR_CONNECTION_INVALID) invalid = YES; });
+		xpc_connection_resume(c);
+		xpc_object_t m = xpc_dictionary_create(NULL, NULL, 0);
+		xpc_connection_send_message(c, m);
+		CHECK("XPC error for a missing service", spin(^{ return invalid; }));
 		puts("done");
 	}
 	return 0;
