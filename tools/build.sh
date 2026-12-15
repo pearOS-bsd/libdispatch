@@ -57,9 +57,10 @@ for f in $(ls $R/src/*.c); do cc1 $f pear_$(basename $f .c) -std=gnu11; done
 # xcodeconfig/libdispatch.aliases: "symbol alias"; the exports are exactly Apple's (tools/libdispatch.exports)
 ALIAS=$(awk '!/^#/ && NF==2 { printf "-alias %s %s ", $1, $2 }' $U/xcodeconfig/libdispatch.aliases)
 # -order_file: each dispatch vtable must follow its ObjC class object (rdar://10640168 in object_internal.h)
+# PEAR_LDEXTRA: e.g. "-upward_library $OUT/usr/lib/libobjc.A.dylib" (Apple's libdispatch loads libobjc: the autorelease pool calls are bound at load time)
 # -undefined dynamic_lookup: libSystem, libobjc and the rest are bound at load time (the libraries that have them are not built in this order)
 grep -v "^#" $R/tools/libdispatch.exports > $B/exports
 $LD -arch x86_64 -platform_version macos 14.0 14.0 -dylib -install_name /usr/lib/system/libdispatch.dylib \
-	-compatibility_version 1 -current_version 1542.160.2 -undefined dynamic_lookup $ALIAS \
+	-compatibility_version 1 -current_version 1542.160.2 -undefined dynamic_lookup $PEAR_LDEXTRA $ALIAS \
 	-exported_symbols_list $B/exports -order_file $U/xcodeconfig/libdispatch.order -o $OUT/usr/lib/system/libdispatch.dylib $B/*.o || exit 1
 echo "built: $OUT/usr/lib/system/libdispatch.dylib, $($NM -gU $OUT/usr/lib/system/libdispatch.dylib | wc -l | tr -d ' ') exports"
