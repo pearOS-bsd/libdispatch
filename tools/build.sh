@@ -23,11 +23,11 @@ for d in $U/src/protocol.defs $U/src/firehose/firehose.defs $U/src/firehose/fire
 		-header $B/mig/$n.h -user $B/mig/${n}User.c -server $B/mig/${n}Server.c -sheader $B/mig/${n}Server.h || exit 1
 done
 
-# DISPATCH_SEND_ACTIVITY_IN_MSGV: the open sources ship "#error unhandled OS version check" here; darwinator has no vouchers
+# DISPATCH_SEND_ACTIVITY_IN_MSGV: the open sources ship "#error unhandled OS version check" here; macOS 13 and later use 1
 COMMON="--target=x86_64-apple-macosx14.0 -nostdinc -isystem $C/avail -isystem $C -isystem $RES -isystem $B/inc -isystem $I
  -I$B/mig -I$U -I$U/private -I$U/src -include $C/dyld_prelude.h -include $R/src/pear_config.h -DHAVE_CONFIG_H=1 -DDYLD_EXCLAVEKIT_UNAVAILABLE= -DDYLD_DRIVERKIT_UNAVAILABLE= -ffreestanding -include stdatomic.h -I$U -DXNU_PLATFORM_MacOSX
  -D__DARWIN_NON_CANCELABLE=1 -DDISPATCH_USE_DTRACE=0 -DOS_ATOMIC_CONFIG_MEMORY_ORDER_DEPENDENCY=1 -DPRIVATE=1
- -DDISPATCH_SEND_ACTIVITY_IN_MSGV=0
+ -DDISPATCH_SEND_ACTIVITY_IN_MSGV=1
  -fblocks -I$R/src/include -D__PTHREAD_EXPOSE_INTERNALS__ -fdollars-in-identifiers -fno-unwind-tables -fno-stack-protector -D_FORTIFY_SOURCE=0 -Os -w -Wno-incompatible-pointer-types -Wno-int-conversion"
 # Objective-C: the object model of the OS_dispatch_* classes, manual retain/release, the ABI of macOS
 OBJC="-fobjc-runtime=macosx-14.0 -fno-objc-arc"

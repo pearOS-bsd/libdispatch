@@ -210,9 +210,9 @@ static void data_io(void)
 	dispatch_io_t io = dispatch_io_create(DISPATCH_IO_STREAM, fd, q, ^(int e) { (void)e; });
 	dispatch_io_write(io, 0, ab, q, ^(bool done, dispatch_data_t d, int err) { (void)d; (void)err; if (done) dispatch_semaphore_signal(s); });
 	CHECK("io write", WAIT(s));
-	lseek(fd, 0, SEEK_SET);
+	int rfd = open(path, O_RDONLY);
 	__block size_t got = 0; __block int err = -1;
-	dispatch_read(fd, 100, q, ^(dispatch_data_t d, int e) { got = dispatch_data_get_size(d); err = e; dispatch_semaphore_signal(s); });
+	dispatch_read(rfd, 100, q, ^(dispatch_data_t d, int e) { got = dispatch_data_get_size(d); err = e; dispatch_semaphore_signal(s); });
 	CHECK("dispatch_read", WAIT(s) && got == 12 && err == 0);
 	dispatch_io_t pio = dispatch_io_create_with_path(DISPATCH_IO_RANDOM, path, O_RDONLY, 0, q, ^(int e) { (void)e; });
 	__block size_t part = 0;
